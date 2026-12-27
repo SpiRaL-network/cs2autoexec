@@ -18,7 +18,12 @@ async function open() {
   let browser;
   app.on('exit', code => console.log('app exit', code));
   for (let i = 0; !browser; i++) try { browser = await chromium.connectOverCDP('http://127.0.0.1:' + port); } catch (e) { if (i > 60) { console.log(execSync('powershell -c "Get-CimInstance Win32_Process | ? Name -match \'CS2|webview\' | % CommandLine"').toString()); throw e; } await new Promise(r => setTimeout(r, 500)); }
-  const page = browser.contexts()[0].pages()[0];
+  let page;
+  for (let i = 0; !(page = browser.contexts().flatMap(c => c.pages()).find(p => p.url().includes('wails'))); i++) {
+    if (i > 60) throw Error('no page: ' + browser.contexts().flatMap(c => c.pages()).map(p => p.url()));
+    await new Promise(r => setTimeout(r, 500));
+  }
+  page.on('pageerror', e => console.log('page error', e.message));
   await page.waitForFunction(() => document.querySelectorAll('.row').length > 3);
   return { app, page, close: async () => { const done = new Promise(r => app.once('exit', r)); await browser.close().catch(() => {}); app.kill(); await done; } };
 }
