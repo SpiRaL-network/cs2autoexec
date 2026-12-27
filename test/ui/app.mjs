@@ -1,6 +1,6 @@
 // Drives the real CS2Config.exe on Windows, on a fake Steam folder: load, edit, apply, check the disk.
 //   node test/ui/app.mjs <CS2Config.exe> <screenshot dir>
-import { spawn } from 'node:child_process';
+import { execSync, spawn } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -12,15 +12,17 @@ const cfg = path.join(steam, 'steamapps/common/Counter-Strike Global Offensive/g
 mkdirSync(cfg, { recursive: true }); mkdirSync(user, { recursive: true }); mkdirSync(shots, { recursive: true });
 for (const f of ['cs2_machine_convars.vcfg', 'cs2_user_convars_0_slot0.vcfg', 'cs2_user_keys_0_slot0.vcfg', 'cs2_video.txt']) cpSync('test/fixtures/' + f, path.join(user, f));
 writeFileSync(path.join(cfg, 'autoexec.cfg'), 'cl_crosshair_gap "0"\n');
-async function open(port) {
-  const app = spawn(exe, { env: { ...process.env, CS2CONFIG_TEST: root, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=' + port }, stdio: 'inherit' });
+const port = 9333; // set through the WebView2 policy, see build.yml
+async function open() {
+  const app = spawn(exe, { env: { ...process.env, CS2CONFIG_TEST: root }, stdio: 'inherit' });
   let browser;
-  for (let i = 0; !browser; i++) try { browser = await chromium.connectOverCDP('http://127.0.0.1:' + port); } catch (e) { if (i > 60) throw e; await new Promise(r => setTimeout(r, 500)); }
+  app.on('exit', code => console.log('app exit', code));
+  for (let i = 0; !browser; i++) try { browser = await chromium.connectOverCDP('http://127.0.0.1:' + port); } catch (e) { if (i > 60) { console.log(execSync('powershell -c "Get-CimInstance Win32_Process | ? Name -match \'CS2|webview\' | % CommandLine"').toString()); throw e; } await new Promise(r => setTimeout(r, 500)); }
   const page = browser.contexts()[0].pages()[0];
   await page.waitForFunction(() => document.querySelectorAll('.row').length > 3);
   return { app, page, close: async () => { const done = new Promise(r => app.once('exit', r)); await browser.close().catch(() => {}); app.kill(); await done; } };
 }
-let run = await open(9333), { page } = run;
+let run = await open(), { page } = run;
 await page.locator('#tabs button').nth(4).click();
 const gap = page.locator('input[type=number]').nth(3);
 assert.equal(await gap.inputValue(), '1');
@@ -35,7 +37,7 @@ assert.match(readFileSync(path.join(cfg, 'autoexec.cfg'), 'utf8'), /cl_crosshair
 for (const f of ['practice.cfg', 'practice_bhop.cfg', 'practice_surf.cfg', 'practice_kz.cfg']) assert.ok(existsSync(path.join(cfg, f)), f);
 assert.equal(readFileSync(path.join(user, 'cs2_video.txt'), 'utf8'), readFileSync('test/fixtures/cs2_video.txt', 'utf8'));
 await run.close();
-run = await open(9334); page = run.page; // reopened before the game saved: the applied value is shown
+run = await open(); page = run.page; // reopened before the game saved: the applied value is shown
 await page.locator('#tabs button').nth(4).click();
 assert.equal(await page.locator('input[type=number]').nth(3).inputValue(), '3');
 await page.locator('#apply').click(); await page.locator('dialog[open]').waitFor();

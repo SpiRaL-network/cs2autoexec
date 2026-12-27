@@ -23,6 +23,14 @@ jobs:
       - run: go build -trimpath -tags desktop,production -ldflags "-s -w -H windowsgui" -o dist/CS2Config.exe .
         env: { CGO_ENABLED: 0 }
       - run: npm install --no-save --no-package-lock playwright-core@1.63.0
+      - name: Let the test drive the app's WebView2
+        shell: pwsh
+        run: |
+          foreach ($hive in 'HKLM', 'HKCU') {
+            $key = "${hive}:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"
+            New-Item $key -Force | Out-Null
+            New-ItemProperty $key -Name 'CS2Config.exe' -Value '--remote-debugging-port=9333' -Force | Out-Null
+          }
       - run: node test/ui/app.mjs dist/CS2Config.exe shots
         timeout-minutes: 5
       - name: Package
