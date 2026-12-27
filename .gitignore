@@ -1,3 +1,5 @@
-/work/
-/node_modules/
 /dist/
+*.exe
+*.syso
+node_modules/
+__pycache__/

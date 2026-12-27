@@ -1,89 +1,77 @@
-# CS2 Profile Studio
+# CS2 Config
 
-**Your settings. Everywhere.** Capture the setup you already use in Counter-Strike 2, edit it in familiar settings categories, and keep a reusable profile, autoexec and video configuration.
+Set up Counter-Strike 2 once, keep it forever. Every useful setting, in the order of the game's own menus, saved in one profile you can put back on any PC.
 
-**English** · [Français](README.fr.md) · [Download Windows application](https://github.com/SpiRaL-network/cs2autoexec/releases/latest) · [Changelog](CHANGELOG.md)
+**[Download](https://github.com/SpiRaL-network/cs2autoexec/releases/latest)** · [Français](#français) · [Changelog](CHANGELOG.md)
 
-![CS2 Profile Studio: local settings editor](docs/studio-preview.png)
+![Crosshair tab](docs/crosshair.png)
 
-## Get started
+## Use it
 
-1. Download `CS2-Profile-Studio-3.1.0-windows-x64.zip`, extract the **whole folder**, and run `CS2 Profile Studio.exe`. Windows 10/11, x64; no Node.js installation needed.
-2. Configure your settings in CS2, then **close the game** so they are saved.
-3. Select the Steam account and game installation, then **Capture settings**. If detection fails, choose the Steam folder or import the source files manually.
-4. In **Edit settings**, review **Video, Audio, Game, Keyboard / mouse, Crosshair & scope**, and **Advanced data**. Save a `.cs2profile` or export a bundle.
+1. Run `CS2Config.exe` (Windows 10/11, nothing to install). Your current settings are loaded from the game.
+2. Change what you want: **Video, Audio, Game, Keyboard / Mouse, Crosshair**, then **Practice**.
+3. **Save** keeps the setup as a `.cs2profile` file. **Open** brings it back, on this PC or another.
+4. Close CS2 and click **Apply to game**. The files it replaces are backed up first.
+5. Once, in Steam: CS2 > Properties > Launch options > `+exec autoexec.cfg`
 
-Everything works locally, without login, telemetry, cloud storage or automatic updates. The executable is unsigned. Admin rights are unnecessary when your Steam folders are writable.
+A blue dot marks each value you changed. Click it to go back.
 
-## Capture and edit
+## Practice: one key, four modes
 
-Sources come from `Steam/userdata/<account>/730/local/cfg`:
+![Practice tab](docs/practice.png)
 
-| Source | Contents |
+Start a local match and press **F11**: Practice. Press again: Bunny hop, then Surf, then KZ, then back to Practice. The key, the order, the values and the practice keys can all be changed.
+
+Surf, bunny hop and KZ need a suitable map. Their values are starting points; timers and checkpoints need server plugins such as [CS2KZ](https://github.com/KZGlobalTeam/cs2kz-metamod). To get your normal keys back, run `exec autoexec.cfg` in the console.
+
+## Only want the files?
+
+They are in the release and in [`configs`](configs). Copy them to `Counter-Strike Global Offensive/game/csgo/cfg`.
+
+| File | Contents |
 | :--- | :--- |
-| `cs2_user_convars_*_slot*.vcfg` | Player preferences, HUD, radar, crosshair and other settings. |
-| `cs2_user_keys_*_slot*.vcfg` | Keyboard/mouse bindings and saved analog axes. |
-| `cs2_machine_convars.vcfg` | Machine-level saved console preferences, including audio and FPS limits. |
-| `cs2_video.txt` | Display, resolution, refresh rate and graphics preferences. |
+| `autoexec.cfg` | Game defaults, with menu, MVP, round end and death music off and hints off. A clean base to edit. |
+| `autoexec-spiral.cfg` | My own setup. Rename it to `autoexec.cfg`. |
+| `spiral.cs2profile` | The same setup, to open in the app. |
+| `practice.zip` | The four practice modes. Bind `exec practice.cfg` to a key, or use one of the autoexecs above. |
 
-Every source is retained in full, including unknown and nested data. Keys such as `hud_scaling$3` and music settings ending in `$4` keep their versioned names in VCFG sources and use the actual command name in autoexec output. Select the player slot to export; other slots stay in the complete backup.
+Keys are written as physical positions, so the same file works on AZERTY and QWERTY.
 
-The existing game `autoexec.cfg` is captured as `original-autoexec.cfg`. Its single-line alias definitions are included in the generated autoexec. Its other commands and `exec` dependencies remain separate for review. This backs up settings, not your entire Steam account, inventory, maps, launch options, GPU driver settings or all game files.
+## Good to know
 
-Search by name/command, filter by category/section or modifications, edit values and supported enumerations, and reassign CS2 key names or scancodes. Duplicate keys and invalid numeric edits block export. Inspect source, raw and captured values; reset one row or all edits. Original bytes and edits are stored separately with checksums.
+- **Offline.** No account, no telemetry, no update check. The app never touches the running game: it reads the settings CS2 saved, and writes `autoexec.cfg`, `practice*.cfg` and the graphics values of `cs2_video.txt`.
+- **Nothing is lost.** Apply to game > Restore backup puts the previous files back. Backups are in `%APPDATA%\CS2 Config\backups`. If your autoexec has commands the app doesn't manage, it lists them and offers to keep them.
+- **Not included on purpose:** audio devices, monitor and refresh rate (they depend on the PC), and internal values the menus don't show.
+- **Unsigned.** Windows SmartScreen may warn you. The `.exe` is built in public by [GitHub Actions](.github/workflows/build.yml); compare it with `SHA256SUMS.txt`.
+- Profiles can hold console commands. When you open someone else's, check Keyboard / Mouse > Custom.
+- Profiles from version 3 can be opened.
+- Not affiliated with Valve. Use at your own risk.
 
-Engine units are preserved. Audio values labelled **Saved gain · engine units** use the saved nonlinear gain; no approximate menu-percentage conversion is applied. Unsupported video values and device IDs stay visible as source data. Enable **Technical details** to inspect commands, sources and captured values. **Profile options** contains the profile name and player-slot selection.
+## Build
 
-## Export
+Go and Node 22: `node --test "test/*.test.js"`, `go test ./steam`, then
+`go build -tags desktop,production -ldflags "-s -w -H windowsgui" -o CS2Config.exe .`
 
-Each bundle contains:
+After a CS2 update, `tools/sync-defaults.mjs` checks every setting against the game's command list and stops if one is gone.
 
-- `autoexec.cfg`: recognized archived player commands suitable for a portable CFG; no supplied player defaults or practice shortcuts.
-- `cs2_video.txt`, when captured: the complete edited video source, including its hardware/display values.
-- `profile.cs2profile`: reopen, edit, install and export again.
-- `raw-source/` and `edited-source/`: complete originals and files with your edits.
-- `manifest.json` with checksums and omission report, plus installation notes.
+---
 
-Development-only, protected, replicated, account/device-specific and unrepresentable CFG entries remain in the full sources. They are not silently discarded from the profile.
+## Français
 
-For manual loading, copy the autoexec to `game/csgo/cfg`, enable the CS2 developer console and run `exec autoexec.cfg`. Use `+exec autoexec.cfg` in Steam launch options to request startup loading. An autoexec reapplies settings when executed; it **does not permanently lock** the game menus.
+Règle Counter-Strike 2 une fois, garde-le pour toujours. Tous les réglages utiles, dans l'ordre des menus du jeu, dans un profil que tu remets sur n'importe quel PC.
 
-## Install and restore
+1. Lance `CS2Config.exe` (Windows 10/11, rien à installer). Tes réglages actuels sont lus dans le jeu.
+2. Modifie ce que tu veux : **Vidéo, Audio, Jeu, Clavier / Souris, Viseur**, puis **Entraînement**.
+3. **Enregistrer** garde la configuration dans un fichier `.cs2profile`. **Ouvrir** la remet, sur ce PC ou un autre.
+4. Ferme CS2 et clique sur **Appliquer au jeu**. Les fichiers remplacés sont sauvegardés avant.
+5. Une seule fois, dans Steam : CS2 > Propriétés > Options de lancement > `+exec autoexec.cfg`
 
-Open **Export or install**, select the **destination** account and game installation, then **Install…**:
+**Entraînement.** Lance une partie locale et appuie sur **F11** : Practice. Encore : Bunny hop, puis Surf, puis KZ, puis retour à Practice. La touche, l'ordre, les valeurs et les touches d'entraînement se changent dans l'app. Surf, bunny hop et KZ demandent une carte adaptée ; chronomètre et checkpoints passent par des plugins de serveur. Pour retrouver tes touches : `exec autoexec.cfg` dans la console.
 
-| Mode | Behavior |
-| :--- | :--- |
-| Portable settings | Installs autoexec and merges recognized graphics preferences into the target video file. Keeps target GPU identity, hardware tuning, display, resolution and refresh rate. Display preferences can be transferred explicitly. Launch CS2 once on a new target account to create its video file. |
-| Full source restore | Installs all captured/edited VCFG and video sources plus autoexec. Intended for the same PC; includes machine/account preferences. |
+**Les fichiers seuls** sont dans la release et dans [`configs`](configs), à copier dans `Counter-Strike Global Offensive/game/csgo/cfg` : `autoexec.cfg` (base propre), `autoexec-spiral.cfg` (ma config, à renommer en `autoexec.cfg`), `spiral.cs2profile` (la même, à ouvrir dans l'app) et `practice.zip`.
 
-Both modes preview the exact files, back up existing files, and stop if a target changed after preview. **Undo installation** restores the last backup and removes files created by the installation. It stops if installed files changed afterwards. Backups remain in `%APPDATA%/cs2-profile-studio/backups`.
+**À savoir.** Tout est hors ligne, sans compte ni télémétrie. L'app ne touche jamais au jeu en cours. Une sauvegarde est faite à chaque application (Appliquer au jeu > Restaurer la sauvegarde). L'exécutable n'est pas signé : SmartScreen peut avertir, vérifie-le avec `SHA256SUMS.txt`. Un profil peut contenir des commandes console : vérifie ceux des autres dans Clavier / Souris > Personnalisé. Projet non affilié à Valve, à utiliser à tes risques.
 
-CS2 must be closed. Steam Cloud can synchronize a different copy on the next launch; review any conflict. The game folder's autoexec is shared by accounts using that installation. Portable mode does not apply every source-only preference: keep the complete profile for recovery.
+## License
 
-## Server configurations
-
-The separate **Servers & practice** workspace generates editable CFG bundles for local practice and vanilla surf, bunnyhop and KZ movement sandboxes. Commands/ranges are checked against the CS2 catalogue dated **2026-10-05**. Gameplay values are starting points, not league or community rulesets, and have not been play-tested inside CS2.
-
-KZ exports also include a separate configuration derived from [CS2KZ upstream](https://github.com/KZGlobalTeam/cs2kz-metamod/blob/master/cfg/cs2kz.cfg), with setup notes. A complete KZ server needs [CS2KZ](https://github.com/KZGlobalTeam/cs2kz-metamod), Metamod and its documented dependencies. Let the plugin control its movement mode; do not combine its config with the vanilla KZ sandbox. Surf/bhop timers and checkpoints likewise require suitable maps and plugins.
-
-The application generates files; it does not deploy plugins, host a server or configure networking. Load a suitable map on your own server, then execute the exported CFG as described in its README.
-
-## Development
-
-Node.js **22.12+**, npm and Windows for the desktop smoke test / release build:
-
-```sh
-npm ci
-npm test
-npm start
-npm run test:ui
-npm run dist
-```
-
-Tests cover complete source preservation, versioned keys, edits, slots, rebinding, video merging, export, transactional installation and guarded rollback. The Electron smoke test uses synthetic Steam/game folders, never your real CS2 installation. CI runs core tests on Linux/Windows and the desktop test on Windows.
-
-Menu/control metadata is derived from [GameTracking-CS2](https://github.com/SteamTracking/GameTracking-CS2/tree/master/game/csgo/pak01_dir/panorama/layout/settings) and its command dump. No original game artwork or menu XML is shipped. Refresh the catalogue with [tools/generate-catalog.py](tools/generate-catalog.py). Commands and file formats can change with game updates.
-
-
-Independent project by SpiRaL, [MIT license](LICENSE), not affiliated with Valve. Third-party runtime notices are included in the Windows distribution.
+[MIT](LICENSE)

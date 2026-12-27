@@ -1,0 +1,52 @@
+name: Build
+on:
+  push:
+    branches: ["**"]
+    tags: ['v*']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: stable }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node --test "test/*.test.js"
+      - run: node tools/build-configs.mjs --check
+      - run: go test ./steam
+      - run: go run github.com/tc-hib/go-winres@v0.3.3 make --arch amd64
+      - run: go build -trimpath -tags desktop,production -ldflags "-s -w -H windowsgui" -o dist/CS2Config.exe .
+        env: { CGO_ENABLED: 0 }
+      - run: npm install --no-save --no-package-lock playwright-core@1.63.0
+      - run: node test/ui/app.mjs dist/CS2Config.exe shots
+        timeout-minutes: 5
+      - name: Package
+        shell: pwsh
+        run: |
+          Copy-Item configs/autoexec.cfg, configs/autoexec-spiral.cfg, configs/spiral.cs2profile dist
+          Compress-Archive -Path configs/practice*.cfg -DestinationPath dist/practice.zip
+          Get-ChildItem dist -File | ForEach-Object { "$((Get-FileHash $_ -Algorithm SHA256).Hash.ToLower())  $($_.Name)" } | Set-Content SHA256SUMS.txt
+          Move-Item SHA256SUMS.txt dist
+      - uses: actions/upload-artifact@v4
+        with: { name: CS2Config, path: dist }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: screenshots, path: shots, if-no-files-found: ignore }
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: CS2Config, path: dist }
+      - run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "CS2 Config $GITHUB_REF_NAME" --notes-file docs/release-notes.md
+        env:
+          GH_TOKEN: ${{ github.token }}
